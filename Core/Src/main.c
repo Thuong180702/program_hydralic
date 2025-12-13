@@ -83,6 +83,7 @@ static int dir = 0;
 #define MNum 2
 uint8_t TX_ENABLE[8]={0x2B, 0x40 ,0x60 ,0x00 ,0x0F ,0x00 ,0x00 ,0x00};
 uint8_t TX_DISENABLE[8]={0x2B, 0x40 ,0x60 ,0x00 ,0x06 ,0x00 ,0x00 ,0x00};
+bool m_error = false;
 //static char buffer_mes[12];
 const struct HydraulicTableControl wheel_up_state     = {0, 0, 1, 1} ;
 const struct HydraulicTableControl wheel_down_state   = {1, 0, 1, 1} ;
@@ -99,6 +100,7 @@ CAN_HandleTypeDef hcan2;
 SPI_HandleTypeDef hspi1;
 SPI_HandleTypeDef hspi2;
 
+UART_HandleTypeDef huart4;
 UART_HandleTypeDef huart3;
 
 /* Definitions for defaultTask */
@@ -134,6 +136,7 @@ static void MX_USART3_UART_Init(void);
 static void MX_CAN2_Init(void);
 static void MX_SPI1_Init(void);
 static void MX_SPI2_Init(void);
+static void MX_UART4_Init(void);
 void StartDefaultTask(void *argument);
 void StartTask_Pump(void *argument);
 void StartTask_Motor(void *argument);
@@ -440,6 +443,7 @@ int main(void)
   MX_CAN2_Init();
   MX_SPI1_Init();
   MX_SPI2_Init();
+  MX_UART4_Init();
   /* USER CODE BEGIN 2 */
   mcp4922.begin(&hspi1,GPIOA,GPIO_PIN_4);
   mcp3202.begin(&hspi2,GPIOB,GPIO_PIN_9);
@@ -448,6 +452,7 @@ int main(void)
 //  CanCofigfilter(&canOpen, 0x11, 0x11);
 //  canOpen.CanRxIT_Callback = &canOpenCallBack;
 //  Can_Start(&canOpen, MotorID[0]);
+  pumpInit(&huart4);
   MotorInit(&hcan2);
   /* USER CODE END 2 */
 
@@ -702,6 +707,39 @@ static void MX_SPI2_Init(void)
 }
 
 /**
+  * @brief UART4 Initialization Function
+  * @param None
+  * @retval None
+  */
+static void MX_UART4_Init(void)
+{
+
+  /* USER CODE BEGIN UART4_Init 0 */
+
+  /* USER CODE END UART4_Init 0 */
+
+  /* USER CODE BEGIN UART4_Init 1 */
+
+  /* USER CODE END UART4_Init 1 */
+  huart4.Instance = UART4;
+  huart4.Init.BaudRate = 115200;
+  huart4.Init.WordLength = UART_WORDLENGTH_8B;
+  huart4.Init.StopBits = UART_STOPBITS_1;
+  huart4.Init.Parity = UART_PARITY_NONE;
+  huart4.Init.Mode = UART_MODE_TX_RX;
+  huart4.Init.HwFlowCtl = UART_HWCONTROL_NONE;
+  huart4.Init.OverSampling = UART_OVERSAMPLING_16;
+  if (HAL_UART_Init(&huart4) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN UART4_Init 2 */
+
+  /* USER CODE END UART4_Init 2 */
+
+}
+
+/**
   * @brief USART3 Initialization Function
   * @param None
   * @retval None
@@ -742,8 +780,8 @@ static void MX_USART3_UART_Init(void)
 static void MX_GPIO_Init(void)
 {
   GPIO_InitTypeDef GPIO_InitStruct = {0};
-/* USER CODE BEGIN MX_GPIO_Init_1 */
-/* USER CODE END MX_GPIO_Init_1 */
+  /* USER CODE BEGIN MX_GPIO_Init_1 */
+  /* USER CODE END MX_GPIO_Init_1 */
 
   /* GPIO Ports Clock Enable */
   __HAL_RCC_GPIOF_CLK_ENABLE();
@@ -758,11 +796,11 @@ static void MX_GPIO_Init(void)
   HAL_GPIO_WritePin(GPIOA, GPIO_PIN_4, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOG, GPIO_PIN_4|GPIO_PIN_5|GPIO_PIN_6|GPIO_PIN_7
-                          |GPIO_PIN_10|GPIO_PIN_11, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOD, GPIO_PIN_12|GPIO_PIN_6, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOD, GPIO_PIN_6, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOG, GPIO_PIN_2|GPIO_PIN_4|GPIO_PIN_5|GPIO_PIN_6
+                          |GPIO_PIN_7|GPIO_PIN_10|GPIO_PIN_11, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOB, GPIO_PIN_9, GPIO_PIN_RESET);
@@ -808,21 +846,21 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(GPIOG, &GPIO_InitStruct);
 
-  /*Configure GPIO pins : PG4 PG5 PG6 PG7
-                           PG10 PG11 */
-  GPIO_InitStruct.Pin = GPIO_PIN_4|GPIO_PIN_5|GPIO_PIN_6|GPIO_PIN_7
-                          |GPIO_PIN_10|GPIO_PIN_11;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(GPIOG, &GPIO_InitStruct);
-
-  /*Configure GPIO pin : PD6 */
-  GPIO_InitStruct.Pin = GPIO_PIN_6;
+  /*Configure GPIO pins : PD12 PD6 */
+  GPIO_InitStruct.Pin = GPIO_PIN_12|GPIO_PIN_6;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOD, &GPIO_InitStruct);
+
+  /*Configure GPIO pins : PG2 PG4 PG5 PG6
+                           PG7 PG10 PG11 */
+  GPIO_InitStruct.Pin = GPIO_PIN_2|GPIO_PIN_4|GPIO_PIN_5|GPIO_PIN_6
+                          |GPIO_PIN_7|GPIO_PIN_10|GPIO_PIN_11;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOG, &GPIO_InitStruct);
 
   /*Configure GPIO pin : PB9 */
   GPIO_InitStruct.Pin = GPIO_PIN_9;
@@ -831,8 +869,8 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
-/* USER CODE BEGIN MX_GPIO_Init_2 */
-/* USER CODE END MX_GPIO_Init_2 */
+  /* USER CODE BEGIN MX_GPIO_Init_2 */
+  /* USER CODE END MX_GPIO_Init_2 */
 }
 
 /* USER CODE BEGIN 4 */
@@ -886,8 +924,6 @@ void StartTask_Pump(void *argument)
           continue;
       }
 
-
-
       mode = HAL_GPIO_ReadPin(GPIOF, GPIO_PIN_10) == GPIO_PIN_SET ? true : false;
 
       if (mode) {
@@ -911,110 +947,61 @@ void StartTask_Pump(void *argument)
 * @retval None
 */
 /* USER CODE END Header_StartTask_Motor */
-//
-//void StartTask_Motor(void *argument) {
-//    /* USER CODE BEGIN StartTask_Motor */
-//    osDelay(5000);
-//
-//    // Khởi tạo động cơ
-//    SetOperationMode(3, MotorID[0]);
-//    SDOProfileAcc(speedToRps(0.25), MotorID[0]);
-//    SDOProfileDec(speedToRps(0.3), MotorID[0]);
-//    SetControlWord(ControlWord_EN, MotorID[0]); // enable motor
-//    NMTmanagement(0x1, MotorID[0]);
-//
-//    /* Infinite loop */
-//    for (;;) {
-//        reset_motor = HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_3) == GPIO_PIN_RESET;
-//        adc_speed = mcp3202.readChannel(0);
-//
-//        // Điều khiển động cơ
-//        ControlMotor(reset_motor, adc_speed);
-//
-//        osDelay(50);
-//    }
-//    /* USER CODE END StartTask_Motor */
-//}
-
-void StartTask_Motor(void *argument) {
-    /* USER CODE BEGIN StartTask_Motor */
-    osDelay(5000);
-   // NMTmanagement(0x2, MotorID[0]);
-    SetOperationMode(3, MotorID[0]);
-    SDOProfileAcc(speedToRps(0.25), MotorID[0]);
-    SDOProfileDec(speedToRps(0.3), MotorID[0]);
-    SetControlWord(ControlWord_EN, MotorID[0]); // enable motor
-    NMTmanagement(0x1, MotorID[0]);
-
-    static uint32_t last_change_time = 0;
-    static bool stopping_phase = false; // Đánh dấu giai đoạn dừng
+void StartTask_Motor(void *argument)
+{
+  /* USER CODE BEGIN StartTask_Motor */
+	osDelay(5000);
+	HAL_GPIO_WritePin(GPIOG, GPIO_PIN_2, GPIO_PIN_SET); //  báo động cơ sẵn sàng
+	SetOperationMode(3, MotorID[0]);
+	SDOProfileAcc(speedToRps(0.25), MotorID[0]);//
+	SDOProfileDec(speedToRps(0.3), MotorID[0]);
+	SetControlWord(ControlWord_EN, MotorID[0]); // enable motor
+	NMTmanagement(0x1, MotorID[0]);
 
     /* Infinite loop */
     for (;;) {
-        reset_motor = HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_3) == GPIO_PIN_RESET;
+		reset_motor = HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_3) == GPIO_PIN_RESET; // Nút RESET motor
 
-        adc_speed = mcp3202.readChannel(0);
-        bool m_error = false;
-        if (reset_motor == 0) {
-            if (mode == 0) { // Chế độ Manual
-                forward_pressed = (HAL_GPIO_ReadPin(GPIOF, GPIO_PIN_6) == GPIO_PIN_SET);
-                reverse_pressed = (HAL_GPIO_ReadPin(GPIOF, GPIO_PIN_8) == GPIO_PIN_SET);
+		adc_speed = mcp3202.readChannel(0); // Đọc giá trị ADC từ MCP3202
 
-                if (forward_pressed && reverse_pressed) {
-                    dir = 0; // Tránh xung đột khi nhấn cả hai nút
-                    target_speed = 0;
-                } else if (forward_pressed) {
-                    dir = 1;
-                    target_speed = map_adc_to_float(adc_speed);
-                } else if (reverse_pressed) {
-                    dir = 3;
-                    target_speed = map_adc_to_float(adc_speed);
-                } else {
-                    dir = 0;
-                    target_speed = 0;
-                }
+		if (reset_motor == 0) {
+			if (mode == 0) { // Chế độ Manual
+				forward_pressed = (HAL_GPIO_ReadPin(GPIOF, GPIO_PIN_6)
+						== GPIO_PIN_SET);
+				reverse_pressed = (HAL_GPIO_ReadPin(GPIOF, GPIO_PIN_8)
+						== GPIO_PIN_SET);
+				if (forward_pressed && reverse_pressed) {
+					dir = 0; // Tránh xung đột khi nhấn cả hai nút
+					target_speed = 0;
+				} else if (forward_pressed) {
+					dir = 1;
+					target_speed = map_adc_to_float(adc_speed);
+				} else if (reverse_pressed) {
+					dir = 3;
+					target_speed = map_adc_to_float(adc_speed);
+				} else {
+					dir = 0;
+					target_speed = 0;
+				}
 
-            } else {
-            	HandleAutoMode();
-            }
-//            { // Chế độ Auto
-//                uint32_t current_time = HAL_GetTick();
-//
-//                if (stopping_phase) {
-//                    if (current_time - last_change_time >= STOP_TIME) {
-//                        stopping_phase = false;
-//                        last_change_time = current_time;
-//
-//                        // Tiếp tục đổi hướng
-//                        if (dir == 1) {
-//                            dir = 3;
-//                        } else if (dir == 3) {
-//                            dir = 1;
-//                        } else {
-//                            dir = 1; // Đảm bảo không bị kẹt ở 0
-//                        }
-//                    } else {
-//                        dir = 0; // Trong thời gian STOP_TIME thì động cơ vẫn dừng
-//                    }
-//                } else {
-//                    if (current_time - last_change_time >= AUTO_TIME) {
-//                        stopping_phase = true; // Bắt đầu giai đoạn dừng
-//                        last_change_time = current_time;
-//                        dir = 0; // Dừng trước khi đổi hướng
-//                    }
-//                }
-//            }
-            target_speed = map_adc_to_float(adc_speed);
-            motorControl(true, m_error, dir, target_speed);
-        } else {
-        	NMTmanagement(0x1, MotorID[0]);
-            motorControl(true, m_error, 0, 0);
-        }
-        osDelay(50);
-    }
-    /* USER CODE END StartTask_Motor */
+			} else {
+				HandleAutoMode();
+			}
+			target_speed = map_adc_to_float(adc_speed);
+			motorControl(true, 0, dir, target_speed);
+			HAL_GPIO_WritePin(GPIOG, GPIO_PIN_7, GPIO_PIN_RESET);
+			HAL_GPIO_WritePin(GPIOD, GPIO_PIN_6, GPIO_PIN_SET);
+		} else {
+
+			NMTmanagement(0x1, MotorID[0]);
+			HAL_GPIO_WritePin(GPIOG, GPIO_PIN_7, GPIO_PIN_SET);
+			HAL_GPIO_WritePin(GPIOD, GPIO_PIN_6, GPIO_PIN_RESET);
+			motorControl(true, 0, 0, 0);
+		}
+		osDelay(50);
+	}
+  /* USER CODE END StartTask_Motor */
 }
-
 
 /**
   * @brief  This function is executed in case of error occurrence.
