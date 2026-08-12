@@ -85,11 +85,11 @@ uint8_t TX_ENABLE[8]={0x2B, 0x40 ,0x60 ,0x00 ,0x0F ,0x00 ,0x00 ,0x00};
 uint8_t TX_DISENABLE[8]={0x2B, 0x40 ,0x60 ,0x00 ,0x06 ,0x00 ,0x00 ,0x00};
 bool m_error = false;
 //static char buffer_mes[12];
-const struct HydraulicTableControl wheel_up_state     = {0, 0, 1, 1} ;
-const struct HydraulicTableControl wheel_down_state   = {1, 0, 1, 1} ;
-const struct HydraulicTableControl pallet_up_state    = {1, 1, 0, 1} ;
-const struct HydraulicTableControl pallet_down_state  = {0, 1, 0, 1} ;
-const struct HydraulicTableControl free_all_state     = {0, 0, 0, 0} ;
+const struct HydraulicTableControl wheel_up_state     = {0, 1, DBLS_CONTROL_RUN_REVERSE} ;
+const struct HydraulicTableControl wheel_down_state   = {0, 1, DBLS_CONTROL_RUN_FORWARD} ;
+const struct HydraulicTableControl pallet_up_state    = {1, 0, DBLS_CONTROL_RUN_FORWARD} ;
+const struct HydraulicTableControl pallet_down_state  = {1, 0, DBLS_CONTROL_RUN_REVERSE} ;
+const struct HydraulicTableControl free_all_state     = {0, 0, DBLS_CONTROL_BRAKE_STOP} ;
 
 /* USER CODE END PM */
 
@@ -722,7 +722,7 @@ static void MX_UART4_Init(void)
 
   /* USER CODE END UART4_Init 1 */
   huart4.Instance = UART4;
-  huart4.Init.BaudRate = 115200;
+  huart4.Init.BaudRate = 9600;
   huart4.Init.WordLength = UART_WORDLENGTH_8B;
   huart4.Init.StopBits = UART_STOPBITS_1;
   huart4.Init.Parity = UART_PARITY_NONE;

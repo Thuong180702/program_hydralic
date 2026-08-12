@@ -14,17 +14,18 @@ extern "C" {
 #include "stdbool.h"
 #include "main.h"
 #define PUMP_RX_BUFFER_SIZE 16
-#define PUMP_ID 99
-#define PUMP_START_ADD 0x41
-#define PUMP_NUMBER_OF_REGISTER 5
+#define PUMP_ID 1
 
-#define PUMP_SET_INPUT_VOLTAGE_REG 31U
-#define PUMP_SET_CURRENT_REG 32U
-#define PUMP_SET_ACC_REG 33U
-#define PUMP_SET_MOTOR_VOLTAGE_REG 34U
-#define PUMP_SET_TIME_OFF_REG 35U
-#define PUMP_ENABLE_REG 36U
-#define PUMP_RESET_ERROR_REG 37U
+#define DBLS_REG_CONTROL_STATUS 0x8106U
+#define DBLS_REG_ACCEL_DECEL    0x810BU
+#define DBLS_REG_SPEED_CMD      0x8110U
+
+#define DBLS_CONTROL_RUN_FORWARD 0x0701U
+#define DBLS_CONTROL_RUN_REVERSE 0x0703U
+#define DBLS_CONTROL_BRAKE_STOP  0x0704U
+
+#define DBLS_SPEED_RPM_DEFAULT 3000U
+#define DBLS_ACCEL_DECEL_VALUE 0xC8FFU
 typedef enum {
 	CYLINDER_OFF ,
 	CYLINDER_PALLET_UP ,
@@ -36,8 +37,7 @@ struct HydraulicTableControl
 {
 	uint8_t valve1 ;
 	uint8_t valve2 ;
-	uint8_t valve3 ;
-	uint8_t pump ;
+	uint16_t control ;
 };
 struct DriverPump
 {
